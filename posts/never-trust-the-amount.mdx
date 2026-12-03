@@ -1,0 +1,75 @@
+---
+title: "Never Trust the Amount: Payment Integrity in a Production Store"
+date: "2026-12-03"
+tags: ["Security", "Payments", "Next.js"]
+excerpt: "BuyEcoFitness takes real money through Paystack. Four rules keep that honest: the server sets every price, webhooks prove who sent them, each payment applies exactly once, and an underpayment is a failure, not a discount."
+---
+
+BuyEcoFitness is the online store I built for Ecofitness Hub, a gym equipment supplier: 138 products, Paystack checkout, quotes for large machines, and an admin for staff. It's in production, which means the payment code is handling real money from real customers.
+
+The codebase is private client work, so the snippets below are simplified to show the patterns rather than copied wholesale. The rules themselves are the point, and they apply to any store.
+
+## Rule 1: the browser never sets a price
+
+Every value the browser sends can be edited by whoever is using it. If a checkout request carries `{ productId, quantity, price }`, someone will try `price: 1`.
+
+So the request carries only what the customer chose: items and quantities. The server looks up current prices, applies discounts and delivery choices, and computes the total itself. That server-computed amount is the only one sent to Paystack. The cart in the browser is a display, never an input to the charge.
+
+This sounds obvious, and it's still one of the most common bugs in hand-rolled checkouts, usually introduced when someone "just passes the total through" to save a database lookup.
+
+## Rule 2: a webhook has to prove who sent it
+
+Paystack tells the store a payment succeeded by POSTing to a webhook. That endpoint is public; anyone can send it a convincing JSON body saying `charge.success`.
+
+Paystack signs each webhook with HMAC-SHA512 using the account's secret key. The store recomputes the signature over the **raw** request body and compares:
+
+```ts
+function validWebhookSignature(rawBody: string, signature: string | null) {
+  const key = process.env.PAYSTACK_SECRET_KEY
+  if (!key || !signature) return false
+  const expected = createHmac("sha512", key).update(rawBody).digest("hex")
+  const a = Buffer.from(expected)
+  const b = Buffer.from(signature)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+```
+
+Three details matter here. The signature is computed over the raw bytes, not re-serialised JSON, because any formatting difference breaks it. The comparison uses `timingSafeEqual`, so response timing doesn't leak how many characters of a forged signature were right. And a missing key fails closed: no secret means no webhook is ever accepted.
+
+## Rule 3: every payment applies exactly once
+
+Payment confirmation arrives from two directions. The customer is redirected back to the store, which verifies the payment with Paystack. Separately, the webhook arrives, possibly more than once, since Paystack retries until it gets a 200. These can race.
+
+Applying a payment twice would mean two order confirmations, double stock movements, and duplicate emails. Two layers prevent it.
+
+First, webhook events are recorded by ID, and a repeat is acknowledged and ignored. Second, and more important, the payment itself is claimed atomically:
+
+```ts
+const claimed = await db.payment.updateMany({
+  where: { reference, state: { not: "SUCCESS" } },
+  data: { state: "SUCCESS", paidAt: new Date() },
+})
+if (claimed.count === 1) await applyPayment(payment.id)
+```
+
+The `where` clause is the lock. Whether the callback or the webhook gets there first, only one update can move the payment out of a non-success state, and only the caller that sees `count === 1` applies the order effects. The loser does nothing.
+
+If anything fails mid-processing, the webhook returns a 500. That's deliberate: it tells Paystack to retry later, and the exactly-once claim makes the retry safe.
+
+## Rule 4: underpayment is a failure, not a discount
+
+A signed, genuine webhook can still describe the wrong amount, through a bug, a tampered checkout session, or a mismatch between what was quoted and what was charged. So before claiming a payment, the store checks what Paystack says was paid against what the server expected:
+
+```ts
+if (gateway.amount < payment.amount) {
+  // mark the payment FAILED and stop; never fulfil a short payment
+}
+```
+
+Signature verification tells you *who* sent the message. It doesn't tell you the message is what you expected. Both checks are needed.
+
+## The rest of the posture
+
+A few smaller decisions round this out. Admin passwords use bcrypt, and sessions are signed HTTP-only cookies. Login, checkout, quote and contact forms are rate-limited. Staff roles restrict what each person can do, and every change is written to an activity log. Customers don't need accounts: order and quote pages use unguessable links, which removes password storage for buyers entirely, at the cost of treating those links as secrets. The local test-payment page disables itself automatically in production.
+
+The webhook signature check, the pricing logic and CSV handling are covered by unit tests. None of it is novel. Payment security mostly comes down to declining, consistently, to trust anything that came from outside the server.

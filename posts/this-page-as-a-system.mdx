@@ -1,0 +1,84 @@
+---
+title: "This Page, as a System: The CSP Nonce Behind Every Request"
+date: "2026-12-03"
+tags: ["Security", "Next.js", "CSP"]
+excerpt: "The hero of this site traces your own request: the edge region, the nonce issued for you, the headers that came back. Here is how that works, what it protects against, and the trade-offs I accepted to get there."
+---
+
+The top of my homepage shows a diagram of your request to it. Your country, the edge region you reached, a nonce issued just for you, the region the page rendered in, and a live check that seven security headers came back. Reload and the nonce changes.
+
+It's there because I wanted the first thing on the page to be evidence rather than a claim. Any portfolio can say "security-minded". This one shows its working on every request. Here is what is going on underneath.
+
+## The threat: injected script
+
+Cross-site scripting is still the bug that turns a small mistake into a full compromise. If an attacker gets one `<script>` into your HTML, through a markdown post, a query parameter or a compromised dependency, it runs with your origin's full authority.
+
+A Content Security Policy is the browser-enforced backstop. Instead of hoping no injection exists, you tell the browser which scripts are allowed to run, and it refuses everything else.
+
+The weak version of that policy is an allowlist of domains. The strong version is a **nonce**: a random value generated fresh for each response. Only `<script>` tags carrying that exact value execute. An attacker who injects markup can't know this response's nonce, so their script is dead on arrival.
+
+## Issuing a nonce per request
+
+In Next.js 16, request-time logic lives in `proxy.ts` (the file that used to be called `middleware.ts`). Mine generates the nonce, builds the policy, and attaches it to both the request and the response:
+
+```ts
+export function proxy(request: NextRequest) {
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64")
+
+  const csp = [
+    `default-src 'self'`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    `style-src 'self' 'unsafe-inline'`,
+    `object-src 'none'`,
+    `base-uri 'self'`,
+    `frame-ancestors 'none'`,
+    // ...
+  ].join("; ")
+
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set("x-nonce", nonce)
+  requestHeaders.set("Content-Security-Policy", csp)
+
+  const response = NextResponse.next({ request: { headers: requestHeaders } })
+  response.headers.set("Content-Security-Policy", csp)
+  return response
+}
+```
+
+Setting the policy on the *request* is the part people miss. During rendering, Next.js reads the CSP from the incoming request headers, extracts the nonce, and stamps it onto every framework script it emits. I checked the rendered HTML: all 29 script tags on the homepage carry it. My one hand-written inline script, which sets the theme before first paint to avoid a flash, reads `x-nonce` and applies it explicitly.
+
+`'strict-dynamic'` completes the picture. Scripts that were trusted via the nonce may load further scripts; nothing else may. That's how code-split chunks keep working without a sprawling allowlist.
+
+## What it cost
+
+Nothing about this is free, and the trade-offs are worth being honest about.
+
+**Every page renders dynamically.** A nonce is per request by definition, so pages can't be prebuilt as static HTML. On a small site this is cheap, and Lighthouse still scores 100 for performance, but it is a real cost: every visit runs a server function.
+
+**`style-src` still allows inline styles.** React writes `style` attributes, and nonces cover elements, not attributes. I could rewrite every style as a class, or I could accept that injected CSS can't execute code. I took the second option on purpose: scripts are the boundary that matters.
+
+**Some headers can't live in the proxy.** The proxy doesn't run for static assets, so HSTS, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` and COOP are set in `next.config.ts`, where they cover every response, assets included.
+
+## Things I only learned by checking
+
+Two details surprised me once the site was live.
+
+First, the bare domain redirects to `www`, and Vercel answers that redirect with its own HSTS header, without `includeSubDomains`. So my stricter header only ever applies under `www`. That's harmless here, but it means the `preload` token isn't doing what it looks like it's doing until the apex sends it too.
+
+Second, the region data. Vercel's `x-vercel-id` response header reads like `lhr1::iad1::…`: edge region, function region, request ID. But the copy the function *receives* is written before the function region is known. My first version parsed the response format and showed "local" in production. The fix was to read the edge region from the header prefix and the function region from the `VERCEL_REGION` environment variable. I wouldn't have found that without testing against production rather than my laptop.
+
+## Check it yourself
+
+Everything above can be verified from the outside. The terminal on the homepage has a command for it:
+
+```text
+~ $ audit --self
+HEAD https://www.olayinka.name.ng/ → 200
+  ✓ content-security-policy     default-src 'self'; script-src 'self' 'nonce-…'
+  ✓ strict-transport-security   max-age=63072000; includeSubDomains; preload
+  ✓ x-frame-options             DENY
+  ...
+7/7 security headers present
+```
+
+It fetches the page you're on and reads the headers you were actually served. That's the standard I want for security claims: not "trust me", but "here is how to check".

@@ -1,0 +1,83 @@
+---
+title: "Fraud Rules That Refuse to Learn From Attackers"
+date: "2026-12-03"
+tags: ["Security", "Go", "Fraud Detection"]
+excerpt: "A fraud scorer that learns each user's normal behaviour has an obvious weakness: teach it a new normal. Here is how SecurePay Verify closes that hole with one rule about what gets written to history."
+---
+
+SecurePay Verify is a small fraud-scoring API I wrote in Go. You send it a payment (user, IP address, device fingerprint, amount) and it returns a risk score from 0 to 100, the rules that fired, and a recommendation: allow, review or block.
+
+Version 1 has no machine learning. That was deliberate, and this post is mostly about one decision that only became obvious once I thought about how someone would attack it.
+
+## Scoring against the user's own history
+
+Card-not-present fraud rarely looks like one bad signal. It looks like a familiar account doing something unfamiliar. So every rule compares the payment against that user's own baseline:
+
+| Rule | Condition | Score |
+|---|---|---|
+| `new_device` | fingerprint never seen for this user | +30 |
+| `location_mismatch` | IP country differs from the user's last known country | +40 |
+| `unusual_amount` | amount is more than 3× the user's average | +25 |
+
+A score of 70 or more blocks, 40 to 69 goes to review, and anything lower is allowed. The whole engine fits on a screen:
+
+```go
+func Evaluate(in Input) Result {
+	score := 0
+	flags := []string{}
+
+	if !in.KnownDevice {
+		score += ScoreNewDevice
+		flags = append(flags, "new_device")
+	}
+
+	// Only compare countries when both sides are known; a user with no
+	// location baseline (or an unresolvable IP) can't mismatch.
+	if in.IPCountry != "" && in.LastCountry != "" && in.IPCountry != in.LastCountry {
+		score += ScoreLocationMismatch
+		flags = append(flags, "location_mismatch")
+	}
+
+	if in.HasTxnHistory && in.Amount > AmountMultiplier*in.AvgAmount {
+		score += ScoreUnusualAmount
+		flags = append(flags, "unusual_amount")
+	}
+
+	if score > 100 {
+		score = 100
+	}
+	return Result{RiskScore: score, Flags: flags, Recommendation: recommend(score)}
+}
+```
+
+The comment in the middle matters. A rule with no baseline to compare against is skipped, not failed. A brand-new user, or an IP my GeoIP table can't resolve, shouldn't be punished for missing data. False positives are a cost too: every blocked legitimate payment is a customer you might lose.
+
+## The attack: teach it a new normal
+
+Any system that learns "normal" from behaviour invites a simple question: what if the attacker supplies the behaviour?
+
+Suppose an attacker has Alice's card details and a stolen laptop. Their first attempt scores 55, a new device plus an amount eight times her usual, and lands in review. Annoying for them, but if every attempt were recorded into Alice's history, each retry would add the stolen device to her known devices and drag her average spend upward. Before long the laptop is "known", the amount is "usual", and the score falls to zero.
+
+That's baseline poisoning. The fix isn't a cleverer rule. It's a strict policy about writes:
+
+> **Only allowed verifications are recorded into the user's history.** Review and block outcomes go to a separate `flagged_transactions` table that the rules engine never reads.
+
+With that in place, the attacker can retry as often as they like. Every attempt scores 55, because the evidence they're generating never reaches the baseline. Meanwhile each attempt lands in an audit table where an analyst can see the pattern.
+
+The mirror case works the way you'd want, too. A legitimate user on a new phone with a normal purchase scores 30, which is below review, so it's allowed. The device joins their baseline, and the next payment from it scores 0. Trusted activity teaches the system; suspicious activity doesn't.
+
+## Try it in the browser
+
+I ported the engine and the GeoIP table to TypeScript so the case study can run it live. It uses the same weights, the same thresholds, the same skip conditions and the same longest-prefix lookup. The "baseline poisoning ×3" payload replays that stolen-laptop payment three times. Watch the baseline panel: the device list doesn't change, and the flagged count climbs.
+
+Porting it was a useful test in itself. When the browser version reproduced the README's worked examples exactly (55 → review, 95 → block, 40 → review), I knew both the port and my understanding of the original were right.
+
+## What v1 doesn't do
+
+I'd rather list the limits than have someone find them:
+
+- **The 3× rule is blunt.** Someone whose spending is naturally irregular will trip it. A per-user variance measure would be fairer.
+- **The GeoIP table is a stub.** It covers demo ranges for five countries. Production needs a real provider.
+- **Authentication is one shared API key**, with no per-merchant identity and no rate limiting. The README says plainly that this is a local demo, not something to expose publicly.
+
+Those are all fixable. The decision about what gets written to history is the one I'd keep regardless, because it holds even after you add machine learning. A model trained on unfiltered behaviour inherits exactly the same weakness.

@@ -1,0 +1,75 @@
+---
+title: "The Model Is the Easy Part: Building an AI Code Reviewer"
+date: "2026-12-03"
+tags: ["AI Engineering", "Python", "Security"]
+excerpt: "Adding an LLM to CodeJudge AI took one function. Making it safe to run took consent, a budget enforced across replicas, deadlines, and a rule that no submitted code is ever stored or executed."
+---
+
+CodeJudge AI is a coding-task backend: users submit solutions, and the system evaluates them. One feature lets a user ask for a written code review of their Python. That's the AI part, and calling a model turned out to be the smallest piece of the work.
+
+The interesting engineering is everything around the call. Who agreed to send their code to a third party? Who pays when someone clicks "review" two hundred times? What happens when the model answers after the request has already failed? This post walks through those decisions.
+
+## Mock first, behind a boundary
+
+Every review goes through one dispatcher function, `review_provider.review`. Behind it sit two providers: a deterministic local mock that flags text patterns such as broad exception handlers, and an optional OpenAI provider an operator can enable.
+
+The mock is the default, and that's a feature, not a placeholder. It means the entire review flow, from request validation to storage, history, limits and failure handling, is testable with no API key, no cost, and no data leaving the system. The provider becomes a swappable detail rather than something every test has to work around.
+
+It also forced me to be clear in the interface about what a review is. The response says which provider produced it, and the docs state plainly that the default is "a simulated mock, not a validated real AI service". Nobody should mistake pattern matching for a model's judgement.
+
+## Consent is part of the API
+
+Sending someone's code to an external model is a data-sharing decision, so the user makes it explicitly, on every request:
+
+```python
+if not payload.external_consent:
+    raise HTTPException(422, "Explicit consent is required to send code to the external provider")
+```
+
+The field is a strict boolean that defaults to `false`. A missing value, a string `"true"` or a `1` doesn't count as consent.
+
+The same thinking applies to storage. The submitted source is never saved. The record keeps a SHA-256 digest and a line count, enough to identify the snapshot without retaining the code:
+
+```python
+source_digest = hashlib.sha256(payload.source.encode()).hexdigest()
+```
+
+## A budget that holds across replicas
+
+Model calls cost money, and a naive per-user counter fails the moment you run two API replicas: both read "9 of 10 used", both allow the call, and you've done 11.
+
+The fix is to serialise the reservation in the database itself, with a transaction-scoped advisory lock:
+
+```python
+db.execute(text("SELECT pg_advisory_xact_lock(732347850136)"))
+```
+
+Inside that lock, the API counts usage and reserves a slot *before* any provider work happens. Over the cap returns 429 with a `Retry-After`, and the provider is never called. Every reserved request counts, including failures, because a provider may have billed for work whose result we discarded. The docs say so explicitly. I'd rather be precise about cost than claim exactly-once billing I can't guarantee.
+
+## Deadlines, and late answers that don't count
+
+Models are slow and occasionally very slow. Each review gets a `processing` record committed before the provider is called, with a deadline 20 seconds out. Completion is a conditional update:
+
+```python
+.where(CodeReview.id == record_id,
+       CodeReview.status == "processing",
+       CodeReview.deadline > finished)
+```
+
+If the deadline passed, or the record was already marked failed, the late answer simply doesn't apply. A slow response can never overwrite a request the user was already told had failed. And if the process crashes mid-review, the owner's next history read marks the overdue record failed rather than leaving it stuck.
+
+## Structured output, not prose
+
+A review comes back as typed findings: severity (`info`, `warning`, `critical`), title, an optional line number, the kind of evidence (`text_pattern` or `speculative`), an explanation and a suggestion. There is also a summary, positive observations, and the review's own limitations.
+
+Structure means the result can be validated before it's stored and rendered without trusting free-form text. It also forces honesty: a finding has to say whether it's backed by a pattern in the code or is the model's speculation. There are deliberately no "tests passed" or performance fields, because a text review can't measure those.
+
+## Never executing the code
+
+The review path never runs the code. Separately, the platform's evaluation path never runs it either: execution is delegated to an operator-run, isolated runner, and if none is configured, jobs fail with `sandbox_not_configured` instead of falling back to running locally. I've written about that queue in [Postgres Is a Fine Job Queue](/writing/postgres-is-a-fine-job-queue).
+
+## What I'd tell someone adding AI to a product
+
+The model call was a few lines. The work that made it safe to ship was ordinary backend engineering: consent modelled in the API, cost limits enforced in the database, deadlines with conditional writes, typed outputs, and a mock that keeps the whole thing testable.
+
+CI runs 132 tests against a real PostgreSQL 16 instance at 95% coverage, with a hard gate at 85%. Most of those tests are about the boring parts, which is exactly where the risk was.

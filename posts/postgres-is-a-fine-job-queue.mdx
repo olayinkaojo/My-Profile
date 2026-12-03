@@ -1,0 +1,91 @@
+---
+title: "Postgres Is a Fine Job Queue: Leases, Fencing and SKIP LOCKED"
+date: "2026-12-03"
+tags: ["Engineering", "PostgreSQL", "Distributed Systems"]
+excerpt: "CodeJudge AI queues code evaluations in the same PostgreSQL database that stores everything else. Here is the claim query, the lease, and the fencing token that stops a slow worker from overwriting a newer result."
+---
+
+When CodeJudge AI receives a code submission, it doesn't evaluate it during the request. The API writes a job and returns `202 Accepted`. A separate worker picks the job up, sends it to an isolated runner, and writes back the result. The client polls until it's done.
+
+That needs a queue. The reflexive answer is Redis or RabbitMQ. I used the PostgreSQL database the app already had, and this post explains why, and how to do it without the classic pitfalls.
+
+## Why not a broker?
+
+A broker is another system to deploy, secure, monitor and back up, and another place where state can disagree with your database. If the API commits an evaluation row but the publish to the broker fails, you have a job nobody will ever run. Patterns like the outbox exist to fix exactly that.
+
+With the queue in Postgres, creating the evaluation *is* enqueuing it. One atomic insert. There's no gap for a job to fall into.
+
+The cost is throughput. A database-backed queue won't match a dedicated broker at high volume. For code evaluations, where each job takes seconds and volume is modest, that's a good trade.
+
+## Claiming a job: SKIP LOCKED
+
+Several workers can run at once, and they must never grab the same job. Here is the claim, from `app/worker.py`:
+
+```python
+eligible = or_(
+    Evaluation.status == "queued",
+    and_(
+        Evaluation.status == "running",
+        Evaluation.lease_until < timestamp,
+    ),
+)
+with factory.begin() as db:
+    # Lock only one row at a time. PostgreSQL SKIP LOCKED allows independent workers.
+    row = db.scalar(
+        select(Evaluation)
+        .where(eligible)
+        .order_by(Evaluation.created_at, Evaluation.id)
+        .with_for_update(skip_locked=True)
+        .limit(1)
+    )
+```
+
+`FOR UPDATE` locks the row a worker picks. `SKIP LOCKED` tells every other worker to skip locked rows rather than wait on them. Two workers running this at the same moment get two different jobs, oldest first, with no coordination beyond the database.
+
+Look at the `eligible` condition again. A job can be claimed if it's queued, *or* if it's running but its lease has expired. That second clause is how the system recovers from a worker that died mid-job.
+
+## Leases: assume workers die
+
+A worker that claims a job could crash, hang, or lose its network. So a claim isn't permanent ownership. It's a lease:
+
+```python
+row.status = "running"
+row.attempts += 1
+row.claim_token = secrets.token_hex(24)
+row.lease_until = timestamp + timedelta(seconds=settings.lease_seconds)
+```
+
+If the worker doesn't finish before `lease_until`, the job becomes eligible again and another worker can take it. The attempt counter caps retries: past `max_attempts`, the job is marked `failed` with `retry_limit_exceeded` instead of looping forever.
+
+## Fencing: the bug leases introduce
+
+Leases create a subtle problem. Worker A claims a job and stalls. The lease expires, and worker B claims the same job and finishes it. Then A wakes up and writes its stale result over B's.
+
+The fix is a fencing token. Each claim generates a fresh random `claim_token`, and completion only succeeds if that token still matches and the lease is still live:
+
+```python
+# Fencing prevents an expired worker from overwriting a newer attempt.
+updated = db.execute(
+    update(Evaluation)
+    .where(
+        Evaluation.id == job.id,
+        Evaluation.status == "running",
+        Evaluation.claim_token == job.claim_token,
+        Evaluation.lease_until > now(),
+    )
+    .values(**values)
+)
+return updated.rowcount == 1
+```
+
+When A finally tries to write, its token no longer matches, zero rows update, and its result is discarded. No locks are held while the runner works; the database only gets involved at the claim and at the finish.
+
+## At-least-once, honestly
+
+This design delivers each job **at least once**, not exactly once. A worker can send a job to the runner, crash before recording the result, and the job will be retried.
+
+So the runner has to tolerate duplicates. Every request carries the evaluation's UUID as an `Idempotency-Key` header, and the contract requires the runner to deduplicate on it and return the same result for a retry. Exactly-once delivery across a network boundary is a promise most systems can't keep. Stating at-least-once plus idempotency is a promise this one can.
+
+## The parts that make it trustworthy
+
+The claim query is a few lines. What makes it production-worthy is everything that assumes failure: leases for dead workers, fencing for slow ones, retry caps for poison jobs, and idempotency for the duplicate deliveries that at-least-once guarantees will happen. CI exercises these paths against a real PostgreSQL 16 instance, not a mock, because a queue's correctness lives in the database's locking behaviour.

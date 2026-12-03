@@ -38,7 +38,10 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // Writing and Blog are one section now. Keep old links and RSS subscribers working.
+    // Retired posts (rewritten Dec 2026) land on the index instead of a 404.
+    const retired = "building-rbac-that-holds-under-attack|cicd-security-gates|from-firewalls-to-foundation-models|siem-tuning-for-small-teams|threat-intelligence-african-smes"
     return [
+      { source: `/:section(writing|blog)/:slug(${retired})`, destination: "/writing", permanent: true },
       { source: "/blog", destination: "/writing", permanent: true },
       { source: "/blog/feed.xml", destination: "/writing/feed.xml", permanent: true },
       { source: "/blog/og", destination: "/writing/og", permanent: true },
