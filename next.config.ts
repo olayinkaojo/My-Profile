@@ -1,5 +1,50 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from "next"
 
-const nextConfig: NextConfig = {};
+/**
+ * Static security headers for every response, assets included.
+ * The Content-Security-Policy is per-request (nonce) and set in src/proxy.ts.
+ */
+const securityHeaders = [
+  // Two years, all subdomains, eligible for the browser preload list
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  // Legacy counterpart of CSP frame-ancestors 'none'
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: [
+      "accelerometer=()",
+      "autoplay=()",
+      "browsing-topics=()",
+      "camera=()",
+      "display-capture=()",
+      "geolocation=()",
+      "gyroscope=()",
+      "magnetometer=()",
+      "microphone=()",
+      "payment=()",
+      "usb=()",
+    ].join(", "),
+  },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "X-DNS-Prefetch-Control", value: "off" },
+]
 
-export default nextConfig;
+const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }]
+  },
+  async redirects() {
+    // Writing and Blog are one section now. Keep old links and RSS subscribers working.
+    return [
+      { source: "/blog", destination: "/writing", permanent: true },
+      { source: "/blog/feed.xml", destination: "/writing/feed.xml", permanent: true },
+      { source: "/blog/og", destination: "/writing/og", permanent: true },
+      { source: "/blog/:slug", destination: "/writing/:slug", permanent: true },
+    ]
+  },
+}
+
+export default nextConfig

@@ -1,90 +1,58 @@
-"use client"
+import Link from "next/link"
+import Section, { KV } from "@/components/Section"
+import type { PostMeta } from "@/lib/posts"
 
-import { motion } from "framer-motion"
-import SectionHeader from "@/components/SectionHeader"
-import { articles } from "@/lib/data"
+export function formatDate(d: string, month: "short" | "long" = "short") {
+  return new Date(d).toLocaleDateString("en-GB", { year: "numeric", month, day: "2-digit", timeZone: "UTC" })
+}
 
-export default function Writing() {
+export function PostList({ posts }: { posts: PostMeta[] }) {
   return (
-    <section
-      id="writing"
-      className="max-w-6xl mx-auto px-6 py-24 lg:py-32"
-      style={{ borderTop: "1px solid var(--border)" }}
-    >
-      <SectionHeader number="007" label="Writing" title="Writing">
-        <a
-          href="/blog"
-          className="font-sans text-sm hidden sm:flex items-center gap-1 transition-opacity duration-150"
-          style={{ color: "var(--accent-green)" }}
-          onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.opacity = "0.7")}
-          onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.opacity = "1")}
-        >
-          Read all →
-        </a>
-      </SectionHeader>
-
-      <div className="flex flex-col">
-        {articles.map((article, i) => (
-          <motion.a
-            key={article.slug}
-            href={`/blog/${article.slug}`}
-            className="group flex items-center justify-between gap-6 py-6 transition-all duration-150"
-            style={{
-              borderTop: "1px solid var(--border)",
-              borderBottom: i === articles.length - 1 ? "1px solid var(--border)" : "none",
-            }}
-            initial={{ opacity: 0, x: -12 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.45, delay: i * 0.07 }}
-          >
-            <div className="flex items-baseline gap-6 min-w-0">
-              <span
-                className="font-mono text-xs shrink-0 hidden sm:block"
-                style={{ color: "var(--text-muted)" }}
-              >
-                {article.date}
-              </span>
-              <span
-                className="font-sans text-base font-semibold truncate transition-colors duration-150"
-                style={{ color: "var(--text-primary)" }}
-                onMouseEnter={(e) =>
-                  ((e.currentTarget as HTMLElement).style.color = "var(--accent-cyan)")
-                }
-                onMouseLeave={(e) =>
-                  ((e.currentTarget as HTMLElement).style.color = "var(--text-primary)")
-                }
-              >
-                {article.title}
-              </span>
-            </div>
-            <span
-              className="font-mono text-xs shrink-0 px-2 py-0.5"
-              style={{
-                border: "1px solid var(--border)",
-                color: "var(--accent-green)",
-                borderRadius: "2px",
-              }}
-            >
-              [{article.tag}]
+    <ol className="border-t border-rule">
+      {posts.map((p) => (
+        <li key={p.slug} className="border-b border-rule">
+          <Link href={`/writing/${p.slug}`} className="row-link grid grid-cols-1 gap-x-8 gap-y-2 px-1 py-6 sm:grid-cols-[8rem_1fr_auto]">
+            <time dateTime={p.date} className="meta tnum">
+              {formatDate(p.date)}
+            </time>
+            <span className="min-w-0">
+              <span className="block text-[1.0625rem] font-medium tracking-[-0.01em] text-fg">{p.title}</span>
+              {p.excerpt && <span className="mt-1.5 block max-w-[64ch] text-[0.9375rem] leading-relaxed text-fg-2">{p.excerpt}</span>}
             </span>
-          </motion.a>
-        ))}
-      </div>
+            <span className="meta hidden whitespace-nowrap sm:block">{p.readingTime}</span>
+          </Link>
+        </li>
+      ))}
+    </ol>
+  )
+}
 
-      <motion.a
-        href="/blog"
-        className="mt-6 font-sans text-sm sm:hidden flex items-center gap-1 transition-opacity duration-150"
-        style={{ color: "var(--accent-green)" }}
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.5 }}
-        onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.opacity = "0.7")}
-        onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.opacity = "1")}
-      >
-        Read all →
-      </motion.a>
-    </section>
+export default function Writing({ posts, total }: { posts: PostMeta[]; total: number }) {
+  return (
+    <Section
+      id="writing"
+      index="07"
+      name="Writing"
+      meta={
+        <>
+          <KV k="posts">{total}</KV>
+          <KV k="feed">
+            <a href="/writing/feed.xml" className="link">
+              rss
+            </a>
+          </KV>
+        </>
+      }
+    >
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <h2 className="h2 text-fg">Notes from the work.</h2>
+        <Link href="/writing" className="btn">
+          All writing →
+        </Link>
+      </div>
+      <div className="mt-14">
+        <PostList posts={posts} />
+      </div>
+    </Section>
   )
 }

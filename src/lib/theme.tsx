@@ -1,38 +1,36 @@
 "use client"
 
-import { createContext, useContext, useEffect, useState } from "react"
+import { createContext, useCallback, useContext, useEffect, useState } from "react"
 
 type Theme = "dark" | "light"
 
-const ThemeContext = createContext<{
-  theme: Theme
-  toggle: () => void
-}>({ theme: "dark", toggle: () => {} })
+const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({
+  theme: "dark",
+  toggle: () => {},
+})
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("dark")
 
+  // The inline script in layout.tsx already set data-theme before paint;
+  // mirror it into React state after hydration.
   useEffect(() => {
-    const stored = localStorage.getItem("theme") as Theme | null
-    const preferred = stored ?? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
-    setTheme(preferred)
-    document.documentElement.setAttribute("data-theme", preferred)
+    const current = document.documentElement.getAttribute("data-theme")
+    if (current === "light" || current === "dark") setTheme(current)
   }, [])
 
-  const toggle = () => {
+  const toggle = useCallback(() => {
     setTheme((prev) => {
       const next = prev === "dark" ? "light" : "dark"
-      localStorage.setItem("theme", next)
       document.documentElement.setAttribute("data-theme", next)
+      try {
+        localStorage.setItem("theme", next)
+      } catch {}
       return next
     })
-  }
+  }, [])
 
-  return (
-    <ThemeContext.Provider value={{ theme, toggle }}>
-      {children}
-    </ThemeContext.Provider>
-  )
+  return <ThemeContext.Provider value={{ theme, toggle }}>{children}</ThemeContext.Provider>
 }
 
 export const useTheme = () => useContext(ThemeContext)

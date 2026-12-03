@@ -1,48 +1,36 @@
-import type { Config } from "tailwindcss";
+import type { Config } from "tailwindcss"
 
 const config: Config = {
-  content: [
-    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
-  ],
+  content: ["./src/**/*.{ts,tsx,mdx}"],
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
-        mono: ["var(--font-mono)", "monospace"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       colors: {
-        base: "#080808",
-        surface: "#0f0f0f",
-        elevated: "#141414",
-        dim: "#1e1e1e",
-        muted: "#444444",
-        subtle: "#888888",
-        bright: "#e8e8e8",
-        neon: {
-          green: "#00e87a",
-          cyan: "#00c8ff",
-          red: "#ff3c5f",
-        },
+        bg: "var(--bg)",
+        surface: "var(--surface)",
+        rule: "var(--rule)",
+        "rule-strong": "var(--rule-strong)",
+        fg: "var(--fg)",
+        "fg-2": "var(--fg-2)",
+        "fg-3": "var(--fg-3)",
+        signal: "var(--signal)",
+        "signal-ink": "var(--signal-ink)",
       },
-      keyframes: {
-        blink: {
-          "0%, 100%": { opacity: "1" },
-          "50%": { opacity: "0" },
-        },
-        fadeUp: {
-          "0%": { opacity: "0", transform: "translateY(30px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
-        },
+      maxWidth: {
+        frame: "1280px",
       },
-      animation: {
-        blink: "blink 1s steps(1) infinite",
-        "fade-up": "fadeUp 0.6s ease-out forwards",
+      transitionTimingFunction: {
+        snap: "cubic-bezier(0.2, 0, 0, 1)",
+      },
+      transitionDuration: {
+        DEFAULT: "150ms",
       },
     },
   },
   plugins: [],
-};
+}
 
-export default config;
+export default config

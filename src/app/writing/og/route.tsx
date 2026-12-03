@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
         style={{
           width: "1200px",
           height: "630px",
-          background: "#080808",
+          background: "#0a0a0b",
           display: "flex",
           flexDirection: "column",
           padding: "56px 80px 56px 84px",
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
             top: 0,
             width: "4px",
             height: "100%",
-            background: "#00e87a",
+            background: "#f59e0b",
           }}
         />
 
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
           <span
             style={{
               fontSize: "16px",
-              color: "#444444",
+              color: "#85858f",
               letterSpacing: "0.1em",
               textTransform: "uppercase",
             }}
@@ -64,11 +64,11 @@ export async function GET(request: NextRequest) {
           <span
             style={{
               fontSize: "13px",
-              color: "#222222",
+              color: "#85858f",
               letterSpacing: "0.08em",
             }}
           >
-            // Writing
+            § Writing
           </span>
         </div>
 
@@ -86,7 +86,7 @@ export async function GET(request: NextRequest) {
             style={{
               fontSize: `${fontSize}px`,
               fontWeight: 900,
-              color: "#e8e8e8",
+              color: "#ededef",
               lineHeight: 1.15,
               letterSpacing: "-0.03em",
               margin: 0,
@@ -104,7 +104,7 @@ export async function GET(request: NextRequest) {
             justifyContent: "space-between",
             alignItems: "flex-end",
             paddingTop: "28px",
-            borderTop: "1px solid #1e1e1e",
+            borderTop: "1px solid #1f1f23",
           }}
         >
           <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
@@ -113,8 +113,8 @@ export async function GET(request: NextRequest) {
                 key={tag}
                 style={{
                   fontSize: "13px",
-                  color: "#00e87a",
-                  border: "1px solid #1e1e1e",
+                  color: "#a1a1aa",
+                  border: "1px solid #1f1f23",
                   padding: "4px 10px",
                   letterSpacing: "0.05em",
                   borderRadius: "2px",
@@ -127,7 +127,7 @@ export async function GET(request: NextRequest) {
           <span
             style={{
               fontSize: "14px",
-              color: "#444444",
+              color: "#85858f",
               letterSpacing: "0.06em",
             }}
           >

@@ -1,89 +1,60 @@
-"use client"
-
-import { motion } from "framer-motion"
-import SectionHeader from "@/components/SectionHeader"
+import Section, { KV } from "@/components/Section"
 import { experiences } from "@/lib/data"
 
 export default function Experience() {
   return (
-    <section
-      className="max-w-6xl mx-auto px-6 py-24 lg:py-32"
-      style={{ borderTop: "1px solid var(--border)" }}
+    <Section
+      id="experience"
+      index="03"
+      name="Experience"
+      meta={
+        <>
+          <KV k="span">
+            <span className="tnum">2010 — 2025</span>
+          </KV>
+          <KV k="roles">{experiences.length} entries</KV>
+        </>
+      }
     >
-      <SectionHeader number="002" label="Experience" title="Where I've worked" />
+      <h2 className="h2 text-fg">Fifteen years, in order.</h2>
 
-      <div className="flex flex-col gap-0">
-        {experiences.map((exp, i) => (
-          <motion.div
-            key={exp.company}
-            className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-12 py-10"
-            style={{
-              borderTop: "1px solid var(--border)",
-              borderBottom: i === experiences.length - 1 ? "1px solid var(--border)" : "none",
-            }}
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: i * 0.1 }}
-          >
-            {/* Left: meta */}
-            <div className="lg:col-span-1 flex flex-col gap-2 pt-1">
-              <span
-                className="font-mono text-xs"
-                style={{ color: "var(--accent-green)" }}
-              >
-                {exp.period}
-              </span>
-              <span
-                className="font-sans text-sm font-semibold"
-                style={{ color: "var(--text-primary)" }}
-              >
-                {exp.role}
-              </span>
-              <span
-                className="font-mono text-xs"
-                style={{ color: "var(--text-muted)" }}
-              >
-                {exp.company}
-              </span>
+      <ol className="mt-14 border-t border-rule">
+        {experiences.map((e) => (
+          <li key={e.role + e.period} className="grid grid-cols-1 gap-4 border-b border-rule py-10 md:grid-cols-[11rem_1fr] md:gap-10">
+            <div className="flex flex-col gap-1">
+              <span className="meta tnum text-fg-2">{e.period}</span>
+              {e.kind === "era" && <span className="label mt-1">Earlier era</span>}
             </div>
 
-            {/* Right: detail */}
-            <div className="lg:col-span-3 flex flex-col gap-5">
-              <p
-                className="font-sans text-sm font-semibold py-3 px-4"
-                style={{
-                  color: "var(--accent-cyan)",
-                  background: "var(--bg-surface)",
-                  border: "1px solid var(--border)",
-                  borderLeft: "2px solid var(--accent-cyan)",
-                  borderRadius: "2px",
-                }}
-              >
-                {exp.highlight}
-              </p>
-              <ul className="flex flex-col gap-3">
-                {exp.bullets.map((bullet, j) => (
-                  <li key={j} className="flex gap-3 items-start">
-                    <span
-                      className="font-mono text-xs mt-1 shrink-0"
-                      style={{ color: "var(--accent-green)" }}
-                    >
-                      →
-                    </span>
-                    <span
-                      className="font-sans text-sm leading-relaxed"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      {bullet}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+            <div className="min-w-0">
+              <h3 className="h3 text-fg">{e.role}</h3>
+              <p className="meta mt-1">{e.company}</p>
+
+              {e.highlight && (
+                <p className="mt-5 border-l border-signal pl-4 text-[0.9375rem] font-medium text-fg">{e.highlight}</p>
+              )}
+
+              {e.bullets.length > 0 ? (
+                <ul className="mt-5 flex max-w-[68ch] flex-col gap-2.5">
+                  {e.bullets.map((b) => (
+                    <li key={b} className="grid grid-cols-[1.25rem_1fr] text-[0.9375rem] leading-relaxed text-fg-2">
+                      <span aria-hidden className="text-fg-3">
+                        –
+                      </span>
+                      {b}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-5 max-w-[60ch] text-[0.9375rem] leading-relaxed text-fg-2">
+                  Contract and freelance systems and security work that predates the roles above. Engagement history and references are
+                  available on request.
+                </p>
+              )}
             </div>
-          </motion.div>
+          </li>
         ))}
-      </div>
-    </section>
+      </ol>
+    </Section>
   )
 }

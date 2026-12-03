@@ -1,230 +1,119 @@
 "use client"
 
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import { meta } from "@/lib/data"
 import { useTheme } from "@/lib/theme"
 
+/** One Writing entry — the old #writing anchor and /blog route are merged into /writing. */
 const links = [
-  { label: "About", href: "#about", id: "about" },
-  { label: "Work", href: "#projects", id: "projects" },
-  { label: "Security", href: "#security", id: "security" },
-  { label: "Writing", href: "#writing", id: "writing" },
-  { label: "Blog", href: "/blog", id: "" },
-  { label: "Contact", href: "#contact", id: "contact" },
+  { label: "About", href: "/#about", section: "about" },
+  { label: "Work", href: "/#work", section: "work" },
+  { label: "Experience", href: "/#experience", section: "experience" },
+  { label: "Writing", href: "/writing", section: "writing" },
+  { label: "Contact", href: "/#contact", section: "contact" },
 ]
 
 function ThemeToggle() {
   const { theme, toggle } = useTheme()
-  const isDark = theme === "dark"
-
+  const next = theme === "dark" ? "light" : "dark"
   return (
     <button
+      type="button"
       onClick={toggle}
-      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      className="flex items-center justify-center w-8 h-8 transition-colors duration-150"
-      style={{ color: "var(--text-muted)" }}
-      onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.color = "var(--text-primary)")}
-      onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.color = "var(--text-muted)")}
+      aria-label={`${theme} theme, switch to ${next}`}
+      className="flex h-8 items-center gap-1.5 border border-rule px-2 font-mono text-xs text-fg-3 transition-colors duration-150 ease-snap hover:border-rule-strong hover:text-fg"
     >
-      {isDark ? (
-        /* Sun */
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="4" />
-          <line x1="12" y1="2" x2="12" y2="4" />
-          <line x1="12" y1="20" x2="12" y2="22" />
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-          <line x1="2" y1="12" x2="4" y2="12" />
-          <line x1="20" y1="12" x2="22" y2="12" />
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-        </svg>
-      ) : (
-        /* Moon */
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-        </svg>
-      )}
-    </button>
-  )
-}
-
-function CommandKHint() {
-  const openPalette = () => {
-    window.dispatchEvent(new CustomEvent("cmdk:open"))
-  }
-
-  return (
-    <button
-      onClick={openPalette}
-      aria-label="Open command palette"
-      className="hidden md:flex items-center gap-1.5 px-2 py-1 font-mono text-xs transition-colors duration-150"
-      style={{
-        border: "1px solid var(--border)",
-        borderRadius: "2px",
-        color: "var(--text-muted)",
-      }}
-      onMouseEnter={(e) => {
-        const el = e.currentTarget as HTMLElement
-        el.style.borderColor = "var(--accent-green)"
-        el.style.color = "var(--accent-green)"
-      }}
-      onMouseLeave={(e) => {
-        const el = e.currentTarget as HTMLElement
-        el.style.borderColor = "var(--border)"
-        el.style.color = "var(--text-muted)"
-      }}
-    >
-      <span>⌘K</span>
+      <span aria-hidden className="inline-block h-2.5 w-2.5 border border-current" style={{ background: theme === "dark" ? "transparent" : "currentColor" }} />
+      {theme}
     </button>
   )
 }
 
 export default function Nav() {
-  const [scrolled, setScrolled] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [progress, setProgress] = useState(0)
-  const [activeSection, setActiveSection] = useState("")
+  const pathname = usePathname()
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState("")
 
   useEffect(() => {
-    const handler = () => {
-      setScrolled(window.scrollY > 20)
-      const total = document.documentElement.scrollHeight - window.innerHeight
-      setProgress(total > 0 ? Math.min(window.scrollY / total, 1) : 0)
-    }
-    handler()
-    window.addEventListener("scroll", handler, { passive: true })
-    return () => window.removeEventListener("scroll", handler)
-  }, [])
+    if (pathname.startsWith("/writing")) return setActive("writing")
+    if (pathname.startsWith("/work")) return setActive("work")
+    if (pathname !== "/") return setActive("")
 
-  // Track which section is in view
-  useEffect(() => {
-    const ids = links.map((l) => l.id).filter(Boolean)
-    const sections = ids
-      .map((id) => document.getElementById(id))
+    const sections = links
+      .map((l) => document.getElementById(l.section))
       .filter((el): el is HTMLElement => el !== null)
-    if (sections.length === 0) return
-
-    const observer = new IntersectionObserver(
+    const io = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActiveSection(entry.target.id)
-        }
+        for (const e of entries) if (e.isIntersecting) setActive(e.target.id)
       },
-      { rootMargin: "-30% 0px -60% 0px" }
+      { rootMargin: "-35% 0px -60% 0px" }
     )
-    sections.forEach((s) => observer.observe(s))
-    return () => observer.disconnect()
-  }, [])
+    sections.forEach((s) => io.observe(s))
+    return () => io.disconnect()
+  }, [pathname])
+
+  useEffect(() => setOpen(false), [pathname])
 
   return (
-    <header
-      className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
-      style={{
-        background: "rgba(var(--bg-base-rgb, 8,8,8), 0.88)",
-        backdropFilter: "blur(12px)",
-        WebkitBackdropFilter: "blur(12px)",
-        backgroundColor: "color-mix(in srgb, var(--bg-base) 88%, transparent)",
-        borderBottom: scrolled ? "1px solid var(--border)" : "1px solid transparent",
-      }}
-    >
-      {/* Scroll progress */}
-      <div
-        aria-hidden
-        className="absolute top-0 left-0 h-px"
-        style={{
-          width: `${progress * 100}%`,
-          background: "var(--accent-green)",
-          opacity: scrolled ? 1 : 0,
-          transition: "opacity 0.3s ease",
-        }}
-      />
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-rule bg-bg">
+      <nav aria-label="Primary" className="mx-auto flex h-[var(--nav-h)] max-w-frame items-center justify-between border-x border-rule px-6 lg:px-8">
+        <Link href="/" className="flex items-center gap-3 font-mono text-sm text-fg">
+          <span className="font-semibold tracking-tight">{meta.name}</span>
+          <span className="hidden text-fg-3 sm:inline">~/{meta.githubHandle}</span>
+        </Link>
 
-      <nav className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-        <a
-          href="#"
-          className="font-mono text-xl font-bold tracking-widest"
-          style={{ color: "var(--accent-green)" }}
-        >
-          {meta.initials}
-        </a>
-
-        {/* Desktop links */}
-        <ul className="hidden md:flex items-center gap-8">
-          {links.map((link) => {
-            const isActive = link.id !== "" && link.id === activeSection
+        <ul className="hidden items-center gap-7 md:flex">
+          {links.map((l) => {
+            const isActive = l.section === active
             return (
-              <li key={link.href}>
-                <a
-                  href={link.href}
-                  className="font-sans text-sm transition-colors duration-150"
-                  style={{ color: isActive ? "var(--accent-green)" : "var(--text-secondary)" }}
-                  onMouseEnter={(e) => {
-                    if (!isActive) (e.target as HTMLElement).style.color = "var(--text-primary)"
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isActive) (e.target as HTMLElement).style.color = "var(--text-secondary)"
-                  }}
+              <li key={l.href}>
+                <Link
+                  href={l.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`relative font-mono text-[0.8125rem] transition-colors duration-150 ease-snap ${
+                    isActive ? "text-fg" : "text-fg-3 hover:text-fg"
+                  }`}
                 >
-                  {link.label}
-                </a>
+                  {isActive && <span aria-hidden className="absolute -left-3 top-1/2 h-1 w-1 -translate-y-1/2 bg-signal" />}
+                  {l.label}
+                </Link>
               </li>
             )
           })}
         </ul>
 
-        <div className="flex items-center gap-3">
-          <CommandKHint />
-          <ThemeToggle />
-
-          {/* Mobile toggle */}
+        <div className="flex items-center gap-2">
           <button
-            className="md:hidden flex flex-col gap-1.5 p-2"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Toggle menu"
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("cmdk:open"))}
+            className="hidden h-8 items-center border border-rule px-2 font-mono text-xs text-fg-3 transition-colors duration-150 ease-snap hover:border-rule-strong hover:text-fg md:flex"
+            aria-label="⌘K command palette"
           >
-            <span
-              className="block w-5 h-px transition-all duration-200"
-              style={{
-                background: "var(--text-secondary)",
-                transform: menuOpen ? "rotate(45deg) translate(3px, 3px)" : "none",
-              }}
-            />
-            <span
-              className="block w-5 h-px transition-all duration-200"
-              style={{
-                background: "var(--text-secondary)",
-                opacity: menuOpen ? 0 : 1,
-              }}
-            />
-            <span
-              className="block w-5 h-px transition-all duration-200"
-              style={{
-                background: "var(--text-secondary)",
-                transform: menuOpen ? "rotate(-45deg) translate(3px, -3px)" : "none",
-              }}
-            />
+            ⌘K
+          </button>
+          <ThemeToggle />
+          <button
+            type="button"
+            className="flex h-8 items-center border border-rule px-2 font-mono text-xs text-fg-2 md:hidden"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+          >
+            {open ? "close" : "menu"}
           </button>
         </div>
       </nav>
 
-      {/* Mobile overlay */}
-      {menuOpen && (
-        <div
-          className="md:hidden px-6 pb-6 pt-2"
-          style={{ borderTop: "1px solid var(--border)" }}
-        >
-          <ul className="flex flex-col gap-4">
-            {links.map((link) => (
-              <li key={link.href}>
-                <a
-                  href={link.href}
-                  className="font-sans text-base"
-                  style={{ color: "var(--text-secondary)" }}
-                  onClick={() => setMenuOpen(false)}
-                >
-                  {link.label}
-                </a>
+      {open && (
+        <div id="mobile-nav" className="border-t border-rule md:hidden">
+          <ul className="mx-auto max-w-frame">
+            {links.map((l) => (
+              <li key={l.href} className="border-b border-rule last:border-b-0">
+                <Link href={l.href} onClick={() => setOpen(false)} className="block px-6 py-4 font-mono text-sm text-fg-2">
+                  {l.label}
+                </Link>
               </li>
             ))}
           </ul>

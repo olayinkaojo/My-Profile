@@ -1,145 +1,46 @@
-"use client"
-
-import { motion } from "framer-motion"
-import SectionHeader from "@/components/SectionHeader"
-import { ctfEntries, certifications } from "@/lib/data"
+import Section from "@/components/Section"
+import { certifications, ctfEntries } from "@/lib/data"
 
 export default function Security() {
   return (
-    <section
-      id="security"
-      className="max-w-6xl mx-auto px-6 py-24 lg:py-32"
-      style={{ borderTop: "1px solid var(--border)" }}
-    >
-      <SectionHeader number="006" label="Security" title="Credentials & track record" />
+    <Section id="credentials" index="06" name="Credentials">
+      <h2 className="h2 text-fg">Certifications and practice.</h2>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-        {/* CTF / Platforms */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
-        >
-          <h3
-            className="font-mono text-xs tracking-widest uppercase mb-8"
-            style={{ color: "var(--text-muted)" }}
-          >
-            CTF / Platforms
-          </h3>
+      <div className="mt-14 grid grid-cols-1 gap-14 xl:grid-cols-2">
+        <div>
+          <h3 className="label">Certifications</h3>
+          <table className="mt-4 w-full border-t border-rule text-left">
+            <tbody>
+              {certifications.map((c) => (
+                <tr key={c.name} className="border-b border-rule align-baseline">
+                  <td className="py-4 pr-4">
+                    <span className="block text-[0.9375rem] font-medium text-fg">{c.name}</span>
+                    <span className="meta mt-0.5 block">{c.issuer}</span>
+                  </td>
+                  <td className="meta tnum py-4 text-right">{c.year}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-          <div className="flex flex-col">
-            {ctfEntries.map((entry, i) => (
-              <div
-                key={i}
-                className="flex items-start gap-6 py-6"
-                style={{ borderTop: "1px solid var(--border)" }}
-              >
-                <div className="flex flex-col items-center gap-2 mt-1">
-                  <div
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ background: "var(--accent-green)" }}
-                  />
-                  {i < ctfEntries.length - 1 && (
-                    <div
-                      className="w-px flex-1"
-                      style={{
-                        background: "var(--border)",
-                        minHeight: "20px",
-                      }}
-                    />
-                  )}
-                </div>
-                <div className="flex flex-col gap-1 pb-2">
-                  <span
-                    className="font-mono text-xs"
-                    style={{ color: "var(--text-muted)" }}
-                  >
-                    {entry.year}
-                  </span>
-                  <span
-                    className="font-sans text-sm font-semibold"
-                    style={{ color: "var(--text-primary)" }}
-                  >
-                    {entry.platform}
-                  </span>
-                  <span
-                    className="font-mono text-xs"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    {entry.achievement}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Pen testing tools callout */}
-          <div
-            className="mt-8 p-5 font-mono text-xs"
-            style={{
-              border: "1px solid var(--border)",
-              borderLeft: "2px solid var(--accent-red)",
-              background: "var(--bg-surface)",
-              borderRadius: "2px",
-            }}
-          >
-            <p className="mb-2" style={{ color: "var(--accent-red)" }}>
-              [TOOLS]
-            </p>
-            <p style={{ color: "var(--text-secondary)", lineHeight: "1.8" }}>
-              Burp Suite · Metasploit · Nmap · Wireshark ·{" "}
-              Hydra · John the Ripper · Kali Linux · Nessus
-            </p>
-          </div>
-        </motion.div>
-
-        {/* Certifications */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
-        >
-          <h3
-            className="font-mono text-xs tracking-widest uppercase mb-8"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Certifications
-          </h3>
-
-          <div className="flex flex-col">
-            {certifications.map((cert, i) => (
-              <div
-                key={i}
-                className="flex items-start justify-between gap-4 py-5"
-                style={{ borderTop: "1px solid var(--border)" }}
-              >
-                <div className="flex flex-col gap-1">
-                  <span
-                    className="font-sans text-sm font-semibold"
-                    style={{ color: "var(--text-primary)" }}
-                  >
-                    {cert.name}
-                  </span>
-                  <span
-                    className="font-mono text-xs"
-                    style={{ color: "var(--text-muted)" }}
-                  >
-                    {cert.issuer}
-                  </span>
-                </div>
-                <span
-                  className="font-mono text-xs shrink-0 mt-1"
-                  style={{ color: "var(--accent-cyan)" }}
-                >
-                  {cert.year}
-                </span>
-              </div>
-            ))}
-          </div>
-        </motion.div>
+        <div>
+          <h3 className="label">Offensive practice</h3>
+          <table className="mt-4 w-full border-t border-rule text-left">
+            <tbody>
+              {ctfEntries.map((c) => (
+                <tr key={c.platform} className="border-b border-rule align-baseline">
+                  <td className="py-4 pr-4">
+                    <span className="block text-[0.9375rem] font-medium text-fg">{c.platform}</span>
+                    <span className="meta mt-0.5 block">{c.achievement}</span>
+                  </td>
+                  <td className="meta tnum py-4 text-right">{c.year}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </section>
+    </Section>
   )
 }

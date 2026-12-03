@@ -1,119 +1,100 @@
-import type { Metadata } from "next"
-import { Inter, JetBrains_Mono } from "next/font/google"
+import type { Metadata, Viewport } from "next"
+import { Geist, Geist_Mono } from "next/font/google"
+import { headers } from "next/headers"
 import { ThemeProvider } from "@/lib/theme"
 import CommandPalette from "@/components/CommandPalette"
+import { getAllPosts } from "@/lib/posts"
+import { meta, siteUrl } from "@/lib/data"
 import "./globals.css"
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-})
-
-const jetbrainsMono = JetBrains_Mono({
+const sans = Geist({ subsets: ["latin"], variable: "--font-sans", display: "swap" })
+// Geist Mono's latin subset has no → ≤ ≠. next/font's metric-matched Arial
+// fallback renders those blank in Chrome, so fall back to real monospace
+// system fonts instead.
+const mono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
   display: "swap",
+  adjustFontFallback: false,
+  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
 })
 
-const siteUrl = "https://www.olayinka.name.ng"
+const description =
+  "Security engineer and software developer with 15+ years building secure infrastructure: authentication, CI/CD, fraud scoring and threat detection."
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Olayinka Ojo — Security Engineer & Software Developer",
-    template: "%s — Olayinka Ojo",
+    default: `${meta.name} — Security Engineer & Software Developer`,
+    template: `%s — ${meta.name}`,
   },
-  description:
-    "Security engineer and software developer with 15+ years of experience in secure system design, penetration testing, and full-stack development. Building systems that hold — and finding the ones that don't.",
-  keywords: [
-    "security engineer",
-    "software developer",
-    "penetration testing",
-    "DevSecOps",
-    "threat intelligence",
-    "SIEM",
-    "Nigeria",
-    "Olayinka Ojo",
-  ],
-  authors: [{ name: "Olayinka Ojo", url: siteUrl }],
-  creator: "Olayinka Ojo",
+  description,
+  authors: [{ name: meta.name, url: siteUrl }],
+  creator: meta.name,
   openGraph: {
-    title: "Olayinka Ojo — Security Engineer & Software Developer",
-    description:
-      "Security engineer. Software developer. Building systems that hold — and finding the ones that don't.",
+    title: `${meta.name} — Security Engineer & Software Developer`,
+    description,
     url: siteUrl,
-    siteName: "Olayinka Ojo",
+    siteName: meta.name,
     type: "website",
-    locale: "en_US",
+    locale: "en_GB",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Olayinka Ojo — Security Engineer & Software Developer",
-    description:
-      "Security engineer. Software developer. Building systems that hold — and finding the ones that don't.",
+    title: `${meta.name} — Security Engineer & Software Developer`,
+    description,
     creator: "@olayinkaojo",
-  },
-  robots: {
-    index: true,
-    follow: true,
   },
   alternates: {
     canonical: siteUrl,
-    types: { "application/rss+xml": `${siteUrl}/blog/feed.xml` },
+    types: { "application/rss+xml": `${siteUrl}/writing/feed.xml` },
   },
+}
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0b" },
+    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
+  ],
 }
 
 const personJsonLd = {
   "@context": "https://schema.org",
   "@type": "Person",
-  name: "Olayinka Ojo",
+  name: meta.name,
   url: siteUrl,
-  email: "mailto:olayinkaojo.ng@gmail.com",
   jobTitle: "Security Engineer & Software Developer",
-  description:
-    "Security engineer and software developer specialising in secure system design, threat detection, and DevSecOps.",
-  nationality: "Nigeria",
-  sameAs: [
-    "https://github.com/olayinkaojo",
-    "https://linkedin.com/in/olayinka-ojo",
-    "https://twitter.com/olayinkaojo",
-  ],
-  knowsAbout: [
-    "Application Security",
-    "Penetration Testing",
-    "Threat Intelligence",
-    "DevSecOps",
-    "SIEM",
-    "Go",
-    "Python",
-    "JavaScript",
-  ],
+  sameAs: [meta.github, meta.linkedin, meta.twitter],
+  knowsAbout: ["Application Security", "Threat Detection", "DevSecOps", "Go", "Python", "TypeScript"],
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// Runs before first paint so the stored or preferred theme never flashes.
+const themeScript = `(function(){try{var t=localStorage.getItem('theme');if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})()`
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined
+  const posts = getAllPosts().map(({ slug, title }) => ({ slug, title }))
+
   return (
-    <html
-      lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="en-GB" data-theme="dark" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
-        {/* Inline script to apply theme before first paint — prevents flash */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})()`,
-          }}
-        />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script
           type="application/ld+json"
+          nonce={nonce}
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
       </head>
       <body>
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:bg-fg focus:px-3 focus:py-2 focus:text-bg"
+        >
+          Skip to content
+        </a>
         <ThemeProvider>
           {children}
-          <CommandPalette />
+          <CommandPalette posts={posts} />
         </ThemeProvider>
       </body>
     </html>

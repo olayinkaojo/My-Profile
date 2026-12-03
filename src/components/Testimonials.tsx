@@ -1,94 +1,68 @@
-"use client"
+import Section, { KV } from "@/components/Section"
+import { endorsements, meta } from "@/lib/data"
 
-import { motion } from "framer-motion"
-import SectionHeader from "@/components/SectionHeader"
-import { testimonials } from "@/lib/data"
-
+/**
+ * Peer endorsements. An entry counts as verified only when it has both a
+ * named reviewer and a LinkedIn link a reader can check. Anything else is
+ * shown honestly as "name withheld" with no verification mark.
+ */
 export default function Testimonials() {
+  const verified = endorsements.filter((e) => e.name && e.linkedin).length
+
   return (
-    <section
-      className="max-w-6xl mx-auto px-6 py-24 lg:py-32"
-      style={{ borderTop: "1px solid var(--border)" }}
+    <Section
+      id="endorsements"
+      index="04"
+      name="Endorsements"
+      meta={
+        <>
+          <KV k="total">{endorsements.length}</KV>
+          <KV k="verified">
+            <span className="tnum">
+              {verified}/{endorsements.length}
+            </span>
+          </KV>
+        </>
+      }
     >
-      <SectionHeader number="003" label="Social proof" title="What people say" />
+      <h2 className="h2 text-fg">From people I&apos;ve worked with.</h2>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-px"
-        style={{ border: "1px solid var(--border)" }}
-      >
-        {testimonials.map((t, i) => (
-          <motion.div
-            key={i}
-            className="flex flex-col justify-between gap-8 p-8"
-            style={{
-              background: "var(--bg-surface)",
-              borderRight: i < testimonials.length - 1 ? "1px solid var(--border)" : "none",
-            }}
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: i * 0.1 }}
-          >
-            {/* Opening mark */}
-            <div className="flex flex-col gap-5">
-              <span
-                className="font-mono text-3xl leading-none select-none"
-                style={{ color: "var(--accent-green)", opacity: 0.4 }}
-                aria-hidden
-              >
-                &ldquo;
-              </span>
-              <p
-                className="font-sans text-sm leading-relaxed"
-                style={{ color: "var(--text-secondary)", lineHeight: "1.8" }}
-              >
-                {t.quote}
-              </p>
-            </div>
+      <ul className="mt-14 grid grid-cols-1 gap-px border border-rule bg-rule md:grid-cols-3">
+        {endorsements.map((e) => {
+          const isVerified = Boolean(e.name && e.linkedin)
+          return (
+            <li key={e.quote.slice(0, 24)} className="flex flex-col justify-between gap-8 bg-bg p-6 lg:p-8">
+              <blockquote className="text-[0.9375rem] leading-relaxed text-fg-2">
+                <p>&ldquo;{e.quote}&rdquo;</p>
+              </blockquote>
 
-            <div
-              className="pt-6 flex flex-col gap-0.5"
-              style={{ borderTop: "1px solid var(--border)" }}
-            >
-              <span
-                className="font-sans text-sm font-semibold"
-                style={{ color: "var(--text-primary)" }}
-              >
-                {t.name}
-              </span>
-              {t.role && (
-                <span
-                  className="font-mono text-xs"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  {t.role}
-                </span>
-              )}
-            </div>
-          </motion.div>
-        ))}
-      </div>
+              <footer className="border-t border-rule pt-5">
+                <p className="text-sm font-medium text-fg">{e.name ?? "Name withheld"}</p>
+                <p className="meta mt-1">
+                  {e.title} · {e.company}
+                </p>
+                {e.relationship && <p className="meta mt-1">{e.relationship}</p>}
+                <p className="meta mt-4">
+                  {isVerified ? (
+                    <a href={e.linkedin!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-fg-2 transition-colors duration-150 ease-snap hover:text-fg">
+                      <span className="dot" aria-hidden /> verify on LinkedIn ↗
+                    </a>
+                  ) : (
+                    <span>unverified · reference on request</span>
+                  )}
+                </p>
+              </footer>
+            </li>
+          )
+        })}
+      </ul>
 
-      <motion.p
-        className="mt-6 font-mono text-xs"
-        style={{ color: "var(--text-muted)" }}
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.5, delay: 0.3 }}
-      >
-        Full recommendations available on{" "}
-        <a
-          href="https://linkedin.com/in/olayinka-ojo"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="transition-colors duration-150"
-          style={{ color: "var(--accent-cyan)" }}
-          onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.opacity = "0.75")}
-          onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.opacity = "1")}
-        >
-          LinkedIn →
+      <p className="meta mt-6">
+        Full recommendations on{" "}
+        <a href={meta.linkedin} target="_blank" rel="noopener noreferrer" className="link">
+          LinkedIn ↗
         </a>
-      </motion.p>
-    </section>
+      </p>
+    </Section>
   )
 }
