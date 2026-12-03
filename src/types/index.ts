@@ -1,5 +1,5 @@
 export interface Stat {
-  /** Final value, rendered as-is in SSR HTML, e.g. "35%" or "15+" */
+  /** Final value, rendered as-is in SSR HTML, e.g. "35%" or "3+" */
   value: string
   label: string
 }

@@ -15,7 +15,7 @@ export const meta = {
   initials: "OO",
   role: "Software engineer · AI systems · Security",
   tagline: "I build systems that hold — and find the ones that don't.",
-  bio: "I design and ship software, then think like the person trying to break it. For more than fifteen years that has meant secure infrastructure: authentication systems, CI/CD pipelines and SIEM-backed threat detection. Today it also means AI systems: evaluation backends and model integrations where the hard problems are trust boundaries, cost limits and consent, not prompts.",
+  bio: "I design and ship software, then think like the person trying to break it. Over the last three years that has meant secure infrastructure: authentication systems, CI/CD pipelines and SIEM-backed threat detection. Today it also means AI systems: evaluation backends and model integrations where the hard problems are trust boundaries, cost limits and consent, not prompts.",
   availability: "Available",
   availabilityDetail: "Remote · full-time & contract",
   location: "Nigeria",
@@ -31,7 +31,7 @@ export const meta = {
 }
 
 export const stats: Stat[] = [
-  { value: "15+", label: "years in tech" },
+  { value: "3+", label: "years shipping software" },
   { value: "35%", label: "faster incident response" },
   { value: "30+", label: "client accounts secured" },
   { value: "85%", label: "CTF success rate" },
@@ -61,16 +61,6 @@ export const experiences: Experience[] = [
       "Led incident response on SIEM platforms, reducing average threat resolution time by 60%",
       "Drove enterprise-wide threat detection: 55% year-over-year drop in undetected security events",
     ],
-  },
-  {
-    // TODO(olayinka): replace with real engagements — client type, what you
-    // built or secured, and an outcome. Leave bullets empty to show
-    // "available on request" instead of placeholder text.
-    kind: "era",
-    role: "Independent Systems & Security Engineering",
-    company: "Self-employed · contract",
-    period: "2010 — 2022",
-    bullets: [],
   },
 ]
 

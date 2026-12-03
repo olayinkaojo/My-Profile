@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react"
 const DURATION = 900
 
 /**
- * Counts a stat like "35%" or "15+" up to its value when it scrolls into view.
+ * Counts a stat like "35%" or "3+" up to its value when it scrolls into view.
  *
  * The real value is what renders on the server and on first client render, so
  * crawlers, screen readers, no-JS and reduced-motion users always get it.

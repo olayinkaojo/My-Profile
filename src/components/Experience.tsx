@@ -10,13 +10,13 @@ export default function Experience() {
       meta={
         <>
           <KV k="span">
-            <span className="tnum">2010 — 2025</span>
+            <span className="tnum">2022 — present</span>
           </KV>
           <KV k="roles">{experiences.length} entries</KV>
         </>
       }
     >
-      <h2 className="h2 text-fg">Fifteen years, in order.</h2>
+      <h2 className="h2 text-fg">Where I&apos;ve done the work.</h2>
 
       <ol className="mt-14 border-t border-rule">
         {experiences.map((e) => (

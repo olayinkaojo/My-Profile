@@ -33,7 +33,7 @@ export default function Hero({ trace }: { trace: TraceServerData }) {
             {meta.name}
           </h1>
           <p className="mt-8 max-w-[34ch] text-[clamp(1.25rem,2.2vw,1.625rem)] leading-snug tracking-[-0.015em] text-fg-2">
-            {meta.tagline} Fifteen years of software engineering, now building backend and AI systems with security designed in from the threat model up.
+            {meta.tagline} Three-plus years shipping production software, now building backend and AI systems with security designed in from the threat model up.
           </p>
 
           <div className="mt-10 flex flex-wrap gap-3">

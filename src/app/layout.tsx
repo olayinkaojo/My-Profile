@@ -20,7 +20,7 @@ const mono = Geist_Mono({
 })
 
 const description =
-  "Software engineer building backend and AI systems with security designed in. 15+ years across authentication, CI/CD, fraud scoring and threat detection."
+  "Software engineer building backend and AI systems with security designed in. 3+ years across authentication, CI/CD, fraud scoring and threat detection."
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
