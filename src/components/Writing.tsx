@@ -27,11 +27,11 @@ export function PostList({ posts }: { posts: PostMeta[] }) {
   )
 }
 
-export default function Writing({ posts, total }: { posts: PostMeta[]; total: number }) {
+export default function Writing({ posts, total, index = "07" }: { posts: PostMeta[]; total: number; index?: string }) {
   return (
     <Section
       id="writing"
-      index="07"
+      index={index}
       name="Writing"
       meta={
         <>

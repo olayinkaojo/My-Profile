@@ -39,7 +39,7 @@ export const stats: Stat[] = [
 
 export const experiences: Experience[] = [
   {
-    role: "Security Analyst",
+    role: "Software Engineer & Security Analyst",
     company: "Lit Creative Designs Ltd",
     period: "2023 — 2025",
     highlight: "Cut critical incident response time by 35% across 30+ client accounts",
@@ -51,7 +51,7 @@ export const experiences: Experience[] = [
     ],
   },
   {
-    role: "IT / Systems Engineer",
+    role: "IT Systems Engineer & Incident Responder",
     company: "JOPAG Logistics Ltd",
     period: "2022 — 2023",
     highlight: "60% faster threat resolution; 100% of P1 incidents contained within SLA",
@@ -582,3 +582,6 @@ export const endorsements: Endorsement[] = [
     linkedin: null,
   },
 ]
+
+/** Only endorsements a reader can check. The section stays hidden until there is at least one. */
+export const verifiedEndorsements = endorsements.filter((e) => e.name && e.linkedin)

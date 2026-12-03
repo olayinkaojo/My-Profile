@@ -1,9 +1,9 @@
 import Section from "@/components/Section"
 import { skillGroups } from "@/lib/data"
 
-export default function Stack() {
+export default function Stack({ index = "05" }: { index?: string }) {
   return (
-    <Section id="stack" index="05" name="Stack">
+    <Section id="stack" index={index} name="Stack">
       <h2 className="h2 text-fg">Tools I reach for.</h2>
       <dl className="mt-14 border-t border-rule">
         {skillGroups.map((g) => (

@@ -1,9 +1,9 @@
 import Section from "@/components/Section"
 import { certifications, ctfEntries } from "@/lib/data"
 
-export default function Security() {
+export default function Security({ index = "06" }: { index?: string }) {
   return (
-    <Section id="credentials" index="06" name="Credentials">
+    <Section id="credentials" index={index} name="Credentials">
       <h2 className="h2 text-fg">Certifications and practice.</h2>
 
       <div className="mt-14 grid grid-cols-1 gap-14 xl:grid-cols-2">

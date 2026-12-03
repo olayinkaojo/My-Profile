@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { meta, projects } from "@/lib/data"
+import { meta, projects, verifiedEndorsements } from "@/lib/data"
 import { useTheme } from "@/lib/theme"
 
 type Group = "Navigate" | "Case studies" | "Writing" | "Actions" | "Elsewhere"
@@ -41,7 +41,7 @@ export default function CommandPalette({ posts }: { posts: { slug: string; title
           ["about", "About"],
           ["work", "Work"],
           ["experience", "Experience"],
-          ["endorsements", "Endorsements"],
+          ...(verifiedEndorsements.length ? ([["endorsements", "Endorsements"]] as const) : []),
           ["stack", "Stack"],
           ["credentials", "Credentials"],
           ["contact", "Contact"],

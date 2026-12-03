@@ -2,9 +2,9 @@ import ContactForm from "@/components/ContactForm"
 import Section, { KV } from "@/components/Section"
 import { meta } from "@/lib/data"
 
-export default function Contact() {
+export default function Contact({ index = "08" }: { index?: string }) {
   return (
-    <Section id="contact" index="08" name="Contact">
+    <Section id="contact" index={index} name="Contact">
       <h2 className="display text-fg">Let&apos;s talk.</h2>
       <a href={`mailto:${meta.email}`} className="link mt-8 inline-block break-all font-mono text-[clamp(1rem,2.2vw,1.375rem)]">
         {meta.email}

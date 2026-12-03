@@ -1,18 +1,19 @@
 import Section, { KV } from "@/components/Section"
-import { endorsements, meta } from "@/lib/data"
+import { endorsements, meta, verifiedEndorsements } from "@/lib/data"
 
 /**
  * Peer endorsements. An entry counts as verified only when it has both a
  * named reviewer and a LinkedIn link a reader can check. Anything else is
  * shown honestly as "name withheld" with no verification mark.
  */
-export default function Testimonials() {
-  const verified = endorsements.filter((e) => e.name && e.linkedin).length
+export default function Testimonials({ index = "04" }: { index?: string }) {
+  const verified = verifiedEndorsements.length
+  if (verified === 0) return null
 
   return (
     <Section
       id="endorsements"
-      index="04"
+      index={index}
       name="Endorsements"
       meta={
         <>
