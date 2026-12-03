@@ -13,14 +13,14 @@ export const siteUrl = "https://www.olayinka.name.ng"
 export const meta = {
   name: "Olayinka Ojo",
   initials: "OO",
-  role: "Security engineer & software developer",
+  role: "Software engineer · AI systems · Security",
   tagline: "I build systems that hold — and find the ones that don't.",
-  bio: "I design and ship software at the intersection of engineering and adversarial thinking. For more than fifteen years I've built secure digital infrastructure: authentication systems, CI/CD pipelines, and SIEM-backed threat detection. Engineering is the headline. Security is the depth.",
+  bio: "I design and ship software, then think like the person trying to break it. For more than fifteen years that has meant secure infrastructure: authentication systems, CI/CD pipelines and SIEM-backed threat detection. Today it also means AI systems: evaluation backends and model integrations where the hard problems are trust boundaries, cost limits and consent, not prompts.",
   availability: "Available",
   availabilityDetail: "Remote · full-time & contract",
   location: "Nigeria",
   timezone: "WAT (UTC+1)",
-  focus: "appsec · detection · infrastructure",
+  focus: "backend · ai systems · appsec",
   education: "B.Sc. Information Technology — National Open University of Nigeria",
   email: "olayinkaojo.ng@gmail.com",
   linkedin: "https://linkedin.com/in/olayinka-ojo",
@@ -81,6 +81,7 @@ export const experiences: Experience[] = [
 export const projects: CaseStudy[] = [
   {
     slug: "securepay-verify",
+    disciplines: ["software", "security"],
     number: "01",
     title: "SecurePay Verify",
     summary:
@@ -205,10 +206,11 @@ export const projects: CaseStudy[] = [
   },
   {
     slug: "codejudge-ai",
+    disciplines: ["software", "ai", "security"],
     number: "02",
     title: "CodeJudge AI",
     summary:
-      "Evaluation API that queues untrusted code submissions for an external sandbox and refuses to execute anything itself.",
+      "Code-evaluation backend with an LLM review provider. Queues untrusted submissions for an external sandbox, gates every model call behind consent and a budget, and never executes code itself.",
     language: "Python",
     stack: ["Python 3.12", "FastAPI", "PostgreSQL 16", "SQLAlchemy 2", "Alembic", "Docker Compose"],
     repo: "https://github.com/olayinkaojo/codejudge-ai",
@@ -218,6 +220,7 @@ export const projects: CaseStudy[] = [
     problem: [
       "A code-evaluation service is a remote-code-execution service by design. The hard part isn't running submissions. It's deciding where the trust boundary sits and what the API is allowed to believe.",
       "CodeJudge AI is the control plane: authenticated task and evaluation endpoints on FastAPI, PostgreSQL persistence, and a durable job queue. Execution is delegated to an operator-run isolated runner. If none is configured, jobs fail with sandbox_not_configured. They never fall back to running code locally.",
+      "Code review goes through a provider boundary. The default provider is a deterministic local mock; an OpenAI provider can be enabled, but only with the user's explicit consent to send code externally. Every review returns structured findings (severity, line, evidence type, suggestion) rather than free text, so the UI never has to trust model prose.",
     ],
     threats: [
       {
@@ -234,6 +237,21 @@ export const projects: CaseStudy[] = [
         threat: "Stolen bearer token",
         control:
           "Tokens expire after 24 hours and can be revoked with DELETE /auth/token. Only their SHA-256 digests are stored.",
+      },
+      {
+        threat: "Source code sent to a third-party model without the user knowing",
+        control:
+          "The external provider requires an explicit external_consent flag; the default is a local mock. Source text is never stored, only a SHA-256 digest and line count.",
+      },
+      {
+        threat: "Runaway model spend",
+        control:
+          "Every review reserves budget first, serialised across replicas with a Postgres advisory lock. Over the daily cap returns 429 and makes no provider call.",
+      },
+      {
+        threat: "A slow model response overwrites a request that already failed",
+        control:
+          "Completion is a conditional update that requires the record to still be processing and inside its 20-second deadline.",
       },
       {
         threat: "Probing other users' resources",
@@ -305,6 +323,11 @@ export const projects: CaseStudy[] = [
         cost: "Evaluations can't succeed until an operator deploys a hardened runner.",
       },
       {
+        decision: "Structured findings and a mock provider by default",
+        why: "A typed result (severity, line, evidence, suggestion) can be validated and rendered safely. The mock makes the whole review flow testable with no API key, no cost and no data leaving the system.",
+        cost: "The default reviews are pattern-based, not real model output, until an operator enables a provider.",
+      },
+      {
         decision: "Migrations as an explicit deploy step",
         why: "Alembic revisions are reviewed and applied once. Tables are never created implicitly at API startup.",
         cost: "One more step in every deploy, and replicas can't start against an unmigrated schema.",
@@ -315,16 +338,21 @@ export const projects: CaseStudy[] = [
       { label: "Token lifetime", value: "24 h default · SHA-256 digest stored · revocable", source: "app/auth.py" },
       { label: "Body limit", value: "128 KiB, chunked included → 413", source: "app/middleware.py" },
       { label: "Job claim", value: "FOR UPDATE SKIP LOCKED", source: "app/worker.py" },
+      { label: "Review budget", value: "Postgres advisory lock · 429 over daily cap", source: "docs/code-reviews.md" },
       { label: "Test suite", value: "API, worker, idempotency, migrations, Postgres, reviews", source: "tests/" },
     ],
     impact: [
       "Frontend deployed at codejudge-ai-eta.vercel.app.",
       "In Docker Compose, API and database ports bind to loopback only.",
     ],
-    benchmarks: [],
+    benchmarks: [
+      { label: "CI test run", value: "132 passed against PostgreSQL 16", source: ".github/workflows/ci.yml" },
+      { label: "Coverage", value: "95.12% (CI gate: 85%)", source: ".github/workflows/ci.yml" },
+    ],
   },
   {
     slug: "vuneliq",
+    disciplines: ["software", "security"],
     number: "03",
     title: "Vuneliq",
     summary:
@@ -422,6 +450,7 @@ export const projects: CaseStudy[] = [
   },
   {
     slug: "buyecofitness",
+    disciplines: ["software", "security"],
     number: "04",
     title: "BuyEcoFitness",
     summary:
@@ -429,6 +458,7 @@ export const projects: CaseStudy[] = [
     language: "TypeScript",
     stack: ["Next.js 16", "React 19", "PostgreSQL", "Prisma 7", "Paystack", "Resend", "Vitest"],
     repo: "https://github.com/olayinkaojo/buyecofitness",
+    repoPrivate: true,
     live: "https://buyecofitness.vercel.app",
     status: "production",
     updated: "2026-11-30",
@@ -526,6 +556,10 @@ export const projects: CaseStudy[] = [
 export const projectsSyncedAt = "2026-12-03"
 
 export const skillGroups: SkillGroup[] = [
+  {
+    category: "AI systems",
+    skills: ["LLM provider integration", "Structured outputs", "Evaluation rubrics", "Execution sandboxing", "Prompt-injection defence", "Cost & rate budgets"],
+  },
   { category: "Languages", skills: ["Go", "TypeScript", "JavaScript", "Python", "Ruby", "Bash", "SQL"] },
   {
     category: "Security",

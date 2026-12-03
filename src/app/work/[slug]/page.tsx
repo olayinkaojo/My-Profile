@@ -63,9 +63,13 @@ export default async function CaseStudyPage({ params }: Props) {
                 <span className="tnum">{p.updated}</span>
               </KV>
               <KV k="repo">
-                <a href={p.repo} target="_blank" rel="noopener noreferrer" className="link">
-                  {host(p.repo).replace("github.com/", "")}
-                </a>
+                {p.repoPrivate ? (
+                  "private · client work"
+                ) : (
+                  <a href={p.repo} target="_blank" rel="noopener noreferrer" className="link">
+                    {host(p.repo).replace("github.com/", "")}
+                  </a>
+                )}
               </KV>
               {p.live && (
                 <KV k="live">
@@ -169,7 +173,11 @@ export default async function CaseStudyPage({ params }: Props) {
 
         <Section id="evidence" index="04" name="Benchmarks & impact">
           <h2 className="h2 text-fg">What you can check</h2>
-          <p className="prose-col mt-6 text-fg-2">Every figure here points to the file it comes from. Nothing is estimated.</p>
+          <p className="prose-col mt-6 text-fg-2">
+            {p.repoPrivate
+              ? "Every figure names the file it comes from. The repository is private client code; a walkthrough is available on request."
+              : "Every figure here points to the file it comes from. Nothing is estimated."}
+          </p>
 
           <dl className="mt-12 grid grid-cols-1 gap-px border border-rule bg-rule md:grid-cols-2">
             {[...p.benchmarks, ...p.evidence].map((e) => (
@@ -177,9 +185,13 @@ export default async function CaseStudyPage({ params }: Props) {
                 <dt className="label">{e.label}</dt>
                 <dd className="tnum text-[0.9375rem] font-medium text-fg">{e.value}</dd>
                 <dd className="meta">
-                  <a href={`${p.repo}/tree/HEAD/${e.source.replace(/\*.*$/, "")}`} target="_blank" rel="noopener noreferrer" className="transition-colors duration-150 ease-snap hover:text-fg">
-                    {e.source} ↗
-                  </a>
+                  {p.repoPrivate ? (
+                    e.source
+                  ) : (
+                    <a href={`${p.repo}/tree/HEAD/${e.source.replace(/\*.*$/, "")}`} target="_blank" rel="noopener noreferrer" className="transition-colors duration-150 ease-snap hover:text-fg">
+                      {e.source} ↗
+                    </a>
+                  )}
                 </dd>
               </div>
             ))}
@@ -198,9 +210,11 @@ export default async function CaseStudyPage({ params }: Props) {
           </ul>
 
           <div className="mt-12 flex flex-wrap gap-3">
-            <a href={p.repo} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
-              View repository ↗
-            </a>
+            {!p.repoPrivate && (
+              <a href={p.repo} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
+                View repository ↗
+              </a>
+            )}
             {p.live && (
               <a href={p.live} target="_blank" rel="noopener noreferrer" className="btn">
                 Open live site ↗

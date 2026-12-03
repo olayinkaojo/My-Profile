@@ -41,6 +41,7 @@ export default function CommandPalette({ posts }: { posts: { slug: string; title
           ["about", "About"],
           ["work", "Work"],
           ["experience", "Experience"],
+          ["shell", "Shell"],
           ...(verifiedEndorsements.length ? ([["endorsements", "Endorsements"]] as const) : []),
           ["stack", "Stack"],
           ["credentials", "Credentials"],

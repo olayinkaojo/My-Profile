@@ -20,19 +20,19 @@ const mono = Geist_Mono({
 })
 
 const description =
-  "Security engineer and software developer with 15+ years building secure infrastructure: authentication, CI/CD, fraud scoring and threat detection."
+  "Software engineer building backend and AI systems with security designed in. 15+ years across authentication, CI/CD, fraud scoring and threat detection."
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: `${meta.name} — Security Engineer & Software Developer`,
+    default: `${meta.name} — Software Engineer · AI Systems · Security`,
     template: `%s — ${meta.name}`,
   },
   description,
   authors: [{ name: meta.name, url: siteUrl }],
   creator: meta.name,
   openGraph: {
-    title: `${meta.name} — Security Engineer & Software Developer`,
+    title: `${meta.name} — Software Engineer · AI Systems · Security`,
     description,
     url: siteUrl,
     siteName: meta.name,
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: `${meta.name} — Security Engineer & Software Developer`,
+    title: `${meta.name} — Software Engineer · AI Systems · Security`,
     description,
     creator: "@olayinkaojo",
   },
@@ -63,9 +63,9 @@ const personJsonLd = {
   "@type": "Person",
   name: meta.name,
   url: siteUrl,
-  jobTitle: "Security Engineer & Software Developer",
+  jobTitle: "Software Engineer",
   sameAs: [meta.github, meta.linkedin, meta.twitter],
-  knowsAbout: ["Application Security", "Threat Detection", "DevSecOps", "Go", "Python", "TypeScript"],
+  knowsAbout: ["Software Engineering", "AI Systems", "LLM Evaluation", "Application Security", "Threat Detection", "Go", "Python", "TypeScript"],
 }
 
 // Runs before first paint so the stored or preferred theme never flashes.

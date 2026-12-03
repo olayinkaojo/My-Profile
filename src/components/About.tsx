@@ -15,7 +15,7 @@ export default function About() {
         </>
       }
     >
-      <h2 className="h2 max-w-[22ch] text-fg">Engineering is the headline. Security is the depth.</h2>
+      <h2 className="h2 max-w-[26ch] text-fg">I write software, build AI systems, and break both before anyone else does.</h2>
       <p className="prose-col mt-8 text-lg leading-relaxed text-fg-2">{meta.bio}</p>
 
       <dl className="mt-16 grid grid-cols-2 gap-px border border-rule bg-rule md:grid-cols-4">

@@ -111,14 +111,20 @@ export interface Evidence {
   source: string
 }
 
+export type Discipline = "software" | "ai" | "security"
+
 export interface CaseStudy {
   slug: string
+  /** Which of the three practices this project exercises — drives the SW/AI/SEC matrix */
+  disciplines: Discipline[]
   number: string
   title: string
   summary: string
   language: string
   stack: string[]
   repo: string
+  /** Repo is private (e.g. client work): show the fact, never a dead link */
+  repoPrivate?: boolean
   live?: string
   status: "production" | "deployed demo" | "MVP"
   /** Last push to the default branch, YYYY-MM-DD */

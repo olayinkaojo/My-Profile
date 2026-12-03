@@ -256,6 +256,29 @@ a {
   }
 }
 
+/* Request trace: steps and wires draw once, in sequence, on first paint */
+.trace-step {
+  animation: enter 220ms var(--ease) both;
+  animation-delay: calc(var(--i) * 140ms + 120ms);
+}
+.trace-wire {
+  transform-origin: top center;
+  animation: wire-v 140ms var(--ease) both;
+  animation-delay: calc(var(--i) * 140ms + 40ms);
+}
+@media (min-width: 1024px) {
+  .trace-wire {
+    transform-origin: left center;
+    animation-name: wire-h;
+  }
+}
+@keyframes wire-h {
+  from { transform: scaleX(0); }
+}
+@keyframes wire-v {
+  from { transform: scaleY(0); }
+}
+
 @keyframes enter {
   from {
     opacity: 0;

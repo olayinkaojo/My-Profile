@@ -206,7 +206,9 @@ export default function Terminal({ posts }: { posts: Post[] }) {
           { t: "signal", text: `# ${p.title}  [${p.language.toLowerCase()} · ${p.status}]` },
           { t: "out", text: p.summary },
           { t: "dim", text: `stack  ${p.stack.join(" · ")}` },
-          { t: "link", text: p.repo.replace("https://", ""), href: p.repo, prefix: "repo   " },
+          p.repoPrivate
+            ? { t: "dim", text: "repo   private · client work" }
+            : { t: "link", text: p.repo.replace("https://", ""), href: p.repo, prefix: "repo   " },
           { t: "link", text: `/work/${p.slug}`, href: `/work/${p.slug}`, prefix: "case   " }
         )
         return
