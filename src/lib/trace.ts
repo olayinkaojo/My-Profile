@@ -10,10 +10,11 @@ const REGIONS: Record<string, string> = {
 
 /** Facts about the visitor's request, read from headers Vercel sets. Absent locally. */
 export function traceFromHeaders(h: Headers): TraceServerData {
-  // x-vercel-id looks like "lhr1::iad1::abc123-…": edge region, then function region
-  const parts = (h.get("x-vercel-id") ?? "").split("::")
-  const edge = parts.length > 2 ? parts[0] : null
-  const fn = parts.length > 2 ? parts[1] : null
+  // The request's x-vercel-id starts with the edge region ("lhr1::…"). The
+  // function region isn't in it yet; Vercel exposes it as VERCEL_REGION.
+  const first = (h.get("x-vercel-id") ?? "").split("::")[0]
+  const edge = /^[a-z]{3}\d$/.test(first) ? first : null
+  const fn = process.env.VERCEL_REGION && /^[a-z]{3}\d$/.test(process.env.VERCEL_REGION) ? process.env.VERCEL_REGION : null
   const country = h.get("x-vercel-ip-country")
   let countryName: string | null = null
   try {
